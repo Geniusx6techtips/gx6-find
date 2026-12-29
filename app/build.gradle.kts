@@ -1,4 +1,4 @@
-// GX6 Find — native Kotlin, zero dependencies (no AndroidX, no maps SDK,
+// GX6 Find — native Kotlin, no third-party app libraries (no AndroidX, no maps SDK,
 // no analytics). Copyright (c) 2026 GeniusX6 (Adhip Pandey) — free, unlimited.
 plugins {
     id("com.android.application")
@@ -13,8 +13,8 @@ android {
         applicationId = "com.geniusx6.gx6find"
         minSdk = 26          // Android 8.0+
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     buildTypes {
@@ -33,5 +33,7 @@ android {
 }
 
 dependencies {
-    // Deliberately empty.
+    // Deliberately empty of third-party app libraries. The Kotlin
+    // standard library (Apache-2.0) is bundled by the Kotlin compiler;
+    // see THIRD-PARTY-LICENSES.md.
 }

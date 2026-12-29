@@ -103,7 +103,7 @@ class Store(context: Context) {
         get() = prefs.getBoolean("show_all_bt", false)
         set(v) { prefs.edit().putBoolean("show_all_bt", v).apply() }
 
-    // v1.2 Apple-first: protect the saved Apple session behind the
+    // Protect the saved Apple session behind the
     // phone's own lock (fingerprint / face / PIN) by default.
     var appleLockEnabled: Boolean
         get() = prefs.getBoolean("apple_lock", true)
@@ -111,7 +111,7 @@ class Store(context: Context) {
 
     // v1.3 in-app updater: background checks run at most once per
     // 6 hours; a version the user tapped "Later" on is not prompted
-    // again in the background (manual check in Me still shows it).
+    // again in the background (manual check in Settings still shows it).
     var lastUpdateCheckMs: Long
         get() = prefs.getLong("last_update_check_ms", 0L)
         set(v) { prefs.edit().putLong("last_update_check_ms", v).apply() }

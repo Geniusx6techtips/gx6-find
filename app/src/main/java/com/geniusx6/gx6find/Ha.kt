@@ -43,9 +43,9 @@ object Ha {
             }
             val code = conn.responseCode
             if (code == 401 || code == 403) {
-                return HaResult.Err("Home Assistant said no — the token is wrong or was deleted. Make a new long-lived token and paste it in Me.")
+                return HaResult.Err("Home Assistant said no — the token is wrong or was deleted. Make a new long-lived token and paste it in Settings.")
             }
-            if (code !in 200..299) return HaResult.Err("Home Assistant answered $code. Check the server address in Me.")
+            if (code !in 200..299) return HaResult.Err("Home Assistant answered $code. Check the server address in Settings.")
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             HaResult.Ok(parse(body))
         } catch (e: Exception) {

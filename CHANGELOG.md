@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.4 — 29 Dec 2026
+
+New icon + clearer independent-app wording, same app. GX6 Find gets
+the new GX6 family icon and plain independent/unofficial wording
+throughout; your settings, saved session and updates keep working as
+before.
+
+- Removed browser user-agent spoofing entirely. WebViews now present
+  an honest, default WebView user-agent to every site. Honest status:
+  whether Apple's iCloud page loads and signs in with that honest
+  user-agent is not device-tested / iCloud-load-unverified for v1.4 —
+  if Apple's page refuses inside the app, use the Browser button in
+  the top bar. The spoof will not be re-added.
+- Clearer independent-app wording: disclaimer at the top of the
+  README, in these release notes, in Settings → About, and on the
+  Apple first-run screen. In-app titles are referential now, e.g.
+  "Your Apple devices (Apple's page)".
+- New GX6 family icon (gx-black tile, green radar rings, red centre
+  and "6" chip) in every density plus matching adaptive
+  foreground/background.
+- The Me tab is now the Settings tab (same place, same settings).
+  Palette shifted to original GX6 values.
+- Map screen now shows "© OpenStreetMap contributors, data under
+  ODbL" with a link to the licence.
+- `THIRD-PARTY-LICENSES.md` added (Kotlin standard library,
+  Apache-2.0; OpenStreetMap data, ODbL) with an in-app
+  Open-source licences entry in Settings → About. Wording fixed:
+  GX6 Find has no third-party app libraries, but the Kotlin standard
+  library is bundled in the APK and is now credited.
+- Same package, same signing key as v1.3 — installs over v1.3 as a
+  normal update, keeping your data.
+
 ## 1.3 — 29 Dec 2026
 
 In-app updater. GX6 Find now keeps itself up to date from GitHub

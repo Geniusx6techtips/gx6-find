@@ -28,7 +28,7 @@ as an update):
   `versionCode = <old + 1>`
 - `MainActivity.kt`: `FALLBACK_VERSION = "X.Y"` (only used if
   PackageManager fails, but keep it in step). The version shown in
-  the Me tab is read from the installed package, so there is no
+  the Settings tab is read from the installed package, so there is no
   other in-app string to change.
 
 ## 2. Changelog
@@ -147,7 +147,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 # GX6-Find-vX.Y.apk: OK
 ```
 
-Finally, on a phone with the previous version installed: Me →
+Finally, on a phone with the previous version installed: Settings →
 Updates → Check for updates should offer X.Y, download it, and
 Android's installer should accept it as an update (saved Apple
 session and settings kept). That one-tap Install prompt is expected

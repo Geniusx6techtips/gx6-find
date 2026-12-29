@@ -1,6 +1,6 @@
-// GX6 Find — Apple-first finder for Android (v1.3).
+// GX6 Find by GeniusX6 (Adhip Pandey) — finder for Android (v1.4).
 //
-// Opens straight into Apple's own iCloud Find My page, full-screen, with
+// Opens Apple's own iCloud page for your devices, full-screen, with
 // the sign-in session saved on this phone so reopening goes straight to
 // the map. The one honest limit Apple forces: Apple gives Android no
 // Find My API and "Sign in with Apple" is identity-only, so no Android
@@ -9,9 +9,12 @@
 // sign-in, this app never sees or stores your password, and Apple
 // controls how long the saved session lasts. Home Assistant people,
 // Google/Samsung finders and the nearby Bluetooth scan remain as
-// optional extras, never required. v1.3 adds an in-app updater that
+// optional extras, never required. v1.4 removes browser user-agent
+// spoofing (honest WebView user-agent), adds the new GX6 family icon,
+// renames the Me tab to Settings, and adds clearer independent-app
+// wording. v1.3 added an in-app updater that
 // checks GitHub Releases in the background (throttled, never blocking
-// the Apple map) and can download + hand an update to Android's
+// the map) and can download + hand an update to Android's
 // installer — one Install tap, as sideloaded apps cannot install
 // silently.
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — free, unlimited.
@@ -90,7 +93,7 @@ class MainActivity : Activity() {
     private var updateStatusView: TextView? = null
     private var updateCheckButton: Button? = null
 
-    private var tab = 1 // v1.2: launch straight into Apple Find My (Devices tab)
+    private var tab = 1 // launch into Devices tab (your Apple devices, Apple's page)
     // Persistent Apple WebView: created once, kept alive across tab
     // switches (detached, never destroyed) so the saved Apple session
     // and map state survive navigation.
@@ -117,20 +120,20 @@ class MainActivity : Activity() {
     private var itemsStatusView: TextView? = null
     private var lastItemsRenderMs = 0L
 
-    // Palette (iOS-style neutrals, original GX6 green accent)
+    // Palette (original GX6 neutrals and accents)
     private val dark get() =
         (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-    private val bg get() = if (dark) Color.parseColor("#000000") else Color.parseColor("#F2F2F7")
-    private val cardBg get() = if (dark) Color.parseColor("#1C1C1E") else Color.WHITE
+    private val bg get() = if (dark) Color.parseColor("#000000") else Color.parseColor("#EEF1F5")
+    private val cardBg get() = if (dark) Color.parseColor("#171B24") else Color.WHITE
     private val textMain get() = if (dark) Color.WHITE else Color.parseColor("#111114")
-    private val textSub get() = Color.parseColor("#8E8E93")
-    private val divider get() = if (dark) Color.parseColor("#2C2C2E") else Color.parseColor("#E5E5EA")
-    private val green get() = Color.parseColor("#1DB954")
-    private val blue get() = Color.parseColor("#0A84FF")
-    private val red get() = Color.parseColor("#FF453A")
-    private val orange get() = Color.parseColor("#FF9F0A")
-    private val purple get() = Color.parseColor("#BF5AF2")
+    private val textSub get() = Color.parseColor("#6E7787")
+    private val divider get() = if (dark) Color.parseColor("#2A303B") else Color.parseColor("#DCE2EA")
+    private val green get() = Color.parseColor("#22C55E")
+    private val blue get() = Color.parseColor("#1473E6")
+    private val red get() = Color.parseColor("#E8262D")
+    private val orange get() = Color.parseColor("#E8890C")
+    private val purple get() = Color.parseColor("#8B5CF6")
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
@@ -249,7 +252,7 @@ class MainActivity : Activity() {
                 pendingUpdatePrompt = null
                 if (release != null) main.postDelayed({ showUpdatePrompt(release) }, 600)
             } else {
-                toast("Not unlocked. Apple Find My stays locked until you unlock it.")
+                toast("Not unlocked. Your Apple devices page stays locked until you unlock it.")
             }
         }
     }
@@ -378,7 +381,7 @@ class MainActivity : Activity() {
         Button(this).apply {
             this.text = text; textSize = 15f; isAllCaps = false
             setTextColor(blue)
-            background = rounded(if (dark) Color.parseColor("#2C2C2E") else Color.parseColor("#E9E9EE"), 14)
+            background = rounded(if (dark) Color.parseColor("#2A303B") else Color.parseColor("#E2E8F0"), 14)
             stateListAnimator = null
             layoutParams = LinearLayout.LayoutParams(-1, dp(46)).apply {
                 setMargins(0, dp(8), 0, dp(2))
@@ -400,7 +403,7 @@ class MainActivity : Activity() {
             Triple(R.drawable.ic_people, "People", 0),
             Triple(R.drawable.ic_devices, "Devices", 1),
             Triple(R.drawable.ic_items, "Items", 2),
-            Triple(R.drawable.ic_me, "Me", 3)
+            Triple(R.drawable.ic_me, "Settings", 3)
         )
         for ((icon, name, index) in tabs) {
             val cell = LinearLayout(this).apply {
@@ -455,7 +458,7 @@ class MainActivity : Activity() {
     private fun render() {
         paintTabs()
         if (tab == 1) {
-            // Apple Find My, full-screen. The WebView itself is kept
+            // Your Apple devices (Apple's page), full-screen. The WebView itself is kept
             // alive across tab switches — only its container is rebuilt.
             lastRenderedTab = tab
             contentHost.removeAllViews()
@@ -473,7 +476,7 @@ class MainActivity : Activity() {
         when (tab) {
             0 -> buildPeople(page)
             2 -> buildItems(page)
-            else -> buildMe(page)
+            else -> buildSettings(page)
         }
         scroll.addView(page)
         contentHost.removeAllViews()
@@ -481,7 +484,7 @@ class MainActivity : Activity() {
         if (oldScrollY > 0) scroll.post { scroll.scrollTo(0, oldScrollY) }
     }
 
-    // ---------- Apple Find My (the headline, v1.2) ----------
+    // ---------- Your Apple devices (Apple's page) ----------
 
     private fun appleSessionSaved(): Boolean {
         // Detect a saved Apple session from cookies only. This says a
@@ -519,7 +522,7 @@ class MainActivity : Activity() {
             // Framework device-credential prompt (API 21+): fingerprint,
             // face or PIN, whatever the phone offers. No dependencies.
             val intent = km?.createConfirmDeviceCredentialIntent(
-                "Unlock Apple Find My",
+                "Unlock your Apple devices page",
                 "Your saved Apple sign-in is protected by your phone lock."
             )
             if (intent == null) {
@@ -595,7 +598,7 @@ class MainActivity : Activity() {
             setBackgroundColor(cardBg)
             setPadding(dp(16), dp(10), dp(8), dp(10))
         }
-        bar.addView(label("Apple Find My", 18f, textMain, true).apply {
+        bar.addView(label("Your Apple devices (Apple's page)", 16f, textMain, true).apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f); maxLines = 1
         })
         fun barButton(text: String, action: () -> Unit) = Button(this).apply {
@@ -626,6 +629,9 @@ class MainActivity : Activity() {
                     "in or enter a code again sometimes — if that code goes to the " +
                     "lost iPhone, tap “Find Devices” at the bottom of Apple's screen.",
                 14f, textSub).apply { setPadding(0, dp(4), 0, 0) })
+            c.addView(label(
+                "GX6 Find by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility.",
+                12f, textSub).apply { setPadding(0, dp(8), 0, 0) })
             column.addView(c)
         }
         if (store.appleLockEnabled && !phoneHasSecureLock()) {
@@ -648,13 +654,13 @@ class MainActivity : Activity() {
             setPadding(dp(24), dp(48), dp(24), dp(24))
         }
         column.addView(iconCircle(R.drawable.ic_pin, green, 72))
-        column.addView(label("Apple Find My is locked", 24f, textMain, true).apply {
+        column.addView(label("Your Apple devices are locked", 24f, textMain, true).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(20), 0, 0)
         })
         column.addView(label(
             "Your Apple sign-in is saved on this phone, protected by your " +
                 "phone lock. Unlock to see your devices. You can turn this " +
-                "lock off in the Me tab.",
+                "lock off in the Settings tab.",
             15f, textSub).apply { gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(12)) })
         column.addView(primaryButton("Unlock") { unlockApple() })
         // Ask straight away on launch, like a banking app would.
@@ -732,8 +738,8 @@ class MainActivity : Activity() {
             !haConfigured() -> {
                 c.addView(label("Optional extra: Home Assistant", 16f, textMain, true))
                 c.addView(label(
-                    "Not needed for Apple Find My. If you also run Home Assistant, " +
-                        "connect it once (Me tab) and every person and phone that " +
+                    "Not needed for your Apple devices page. If you also run Home Assistant, " +
+                        "connect it once (Settings tab) and every person and phone that " +
                         "reports to it shows here too.",
                     14f, textSub).apply { setPadding(0, dp(4), 0, 0) })
                 c.addView(primaryButton("Set up Home Assistant") { tab = 3; rebuildChrome(); render() })
@@ -799,7 +805,7 @@ class MainActivity : Activity() {
     }
 
     private fun addPersonDialog() {
-        val nameField = EditText(this).apply { hint = "Name (e.g. Sabbu)"; setSingleLine() }
+        val nameField = EditText(this).apply { hint = "Name (e.g. Alex)"; setSingleLine() }
         val linkField = EditText(this).apply {
             hint = "Paste their Google Maps sharing link"
             inputType = InputType.TYPE_TEXT_VARIATION_URI
@@ -845,9 +851,9 @@ class MainActivity : Activity() {
     }
 
     // Everything that used to be the Devices tab, kept as optional extras
-    // behind "More" — Apple Find My itself is the Devices tab now.
+    // behind "More" — your Apple devices page is the Devices tab now.
     private fun buildDevicesExtras(page: LinearLayout) {
-        page.addView(pageTitle("Other finders", "Optional extras — Apple Find My is the Devices tab"))
+        page.addView(pageTitle("Other finders", "Optional extras — your Apple devices page is the Devices tab"))
 
         page.addView(sectionTitle("From your Home Assistant (optional)"))
         val devices = haEntities.filter { !it.isPerson }
@@ -1043,12 +1049,12 @@ class MainActivity : Activity() {
         render()
     }
 
-    // ---------- Me ----------
+    // ---------- Settings ----------
 
-    private fun buildMe(page: LinearLayout) {
-        page.addView(pageTitle("Me", "Your Apple sign-in, your phone, your privacy"))
+    private fun buildSettings(page: LinearLayout) {
+        page.addView(pageTitle("Settings", "Your Apple sign-in, your phone, your privacy"))
 
-        page.addView(sectionTitle("Apple Find My"))
+        page.addView(sectionTitle("Your Apple devices (Apple's page)"))
         val appleCard = card()
         val saved = appleSessionSaved()
         appleCard.addView(label(
@@ -1080,7 +1086,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(12), 0, 0)
         }
         lockRow.addView(label(
-            "Protect with phone lock\nFingerprint, face or PIN before showing Apple Find My",
+            "Protect with phone lock\nFingerprint, face or PIN before showing your Apple devices page",
             14f, textMain).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
         lockRow.addView(Switch(this).apply {
             isChecked = store.appleLockEnabled
@@ -1088,7 +1094,7 @@ class MainActivity : Activity() {
                 store.appleLockEnabled = checked
                 if (!checked) appleUnlocked = true
                 toast(if (checked) "Phone lock protection on."
-                      else "Phone lock protection off. Anyone with this phone can open your Apple Find My.")
+                      else "Phone lock protection off. Anyone with this phone can open your Apple devices page.")
             }
         })
         appleCard.addView(lockRow)
@@ -1195,11 +1201,29 @@ class MainActivity : Activity() {
         })
         page.addView(p)
 
+        page.addView(sectionTitle("About"))
         val about = card()
         about.addView(label("GX6 Find ${currentVersion()}", 16f, textMain, true))
         about.addView(label(
-            "Free and unlimited, like every GX6 app.\nGeniusX6 (Adhip Pandey)",
+            "Free and unlimited, like every GX6 app.\nCreated by GeniusX6 (Adhip Pandey).\n\n" +
+                "GX6 Find by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility. Apple, Find My, iPhone, AirTag, AirPods and FaceTime are trademarks of Apple Inc., registered in the U.S. and other countries and regions. iCloud is a service mark of Apple Inc. Android is a trademark of Google LLC. Samsung, Galaxy and SmartTag are trademarks of Samsung Electronics. Home Assistant is a trademark of the Open Home Foundation / its respective owners.",
             14f, textSub).apply { setPadding(0, dp(4), 0, 0) })
+        about.addView(secondaryButton("Open-source licences") {
+            AlertDialog.Builder(this)
+                .setTitle("Open-source licences")
+                .setMessage(
+                    "Kotlin standard library — Apache License 2.0. " +
+                        "Copyright JetBrains s.r.o. and Kotlin contributors. " +
+                        "Full text: https://www.apache.org/licenses/LICENSE-2.0\n\n" +
+                        "Map data © OpenStreetMap contributors, available under " +
+                        "the Open Database License (ODbL): " +
+                        "https://www.openstreetmap.org/copyright\n\n" +
+                        "GX6 Find itself is MIT licensed — see LICENSE and " +
+                        "THIRD-PARTY-LICENSES.md in the source repository."
+                )
+                .setPositiveButton("OK", null)
+                .show()
+        })
         page.addView(about)
     }
 
@@ -1244,7 +1268,7 @@ class MainActivity : Activity() {
                             release.version != store.dismissedUpdateVersion
                         ) {
                             // Don't fight the phone-lock prompt: hold the
-                            // update prompt until Apple Find My is unlocked.
+                            // update prompt until the Apple devices page is unlocked.
                             if (appleLockRequired()) pendingUpdatePrompt = release
                             else showUpdatePrompt(release)
                         }
@@ -1261,7 +1285,7 @@ class MainActivity : Activity() {
         }
     }
 
-    // Manual check from the Me tab: bypasses the 6-hour throttle and
+    // Manual check from the Settings tab: bypasses the 6-hour throttle and
     // the "Later" dismissal, and always reports a result.
     private fun manualUpdateCheck() {
         if (updateBusy) return
@@ -1498,7 +1522,7 @@ class MainActivity : Activity() {
     private companion object {
         // Keep in step with versionName in build-apk.sh and
         // app/build.gradle.kts (only used if PackageManager fails).
-        const val FALLBACK_VERSION = "1.3"
+        const val FALLBACK_VERSION = "1.4"
         const val UPDATE_CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000 // 6 hours
     }
 
@@ -1557,10 +1581,9 @@ class MainActivity : Activity() {
             useWideViewPort = true
             builtInZoomControls = true
             displayZoomControls = false
-            // Present as a normal Android browser: some sign-in pages treat
-            // the in-app WebView marker ("wv") as an unsupported browser.
-            userAgentString = "Mozilla/5.0 (Linux; Android 14; Mobile) " +
-                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+            // Honest user-agent: keep the default WebView user-agent.
+            // GX6 Find does not spoof a browser identity; sites see
+            // exactly what this is. (v1.4 — spoofing removed.)
             cacheMode = WebSettings.LOAD_DEFAULT
         }
         // Persistent saved session: first- and third-party cookies plus
@@ -1628,8 +1651,15 @@ class MainActivity : Activity() {
         info.addView(label(name, 18f, textMain, true))
         info.addView(label(subtitle, 14f, textSub).apply { setPadding(0, dp(2), 0, 0) })
         info.addView(label(
-            String.format(Locale.US, "%.5f, %.5f", lat, lng) + "   •   Map © OpenStreetMap contributors",
+            String.format(Locale.US, "%.5f, %.5f", lat, lng),
             12f, textSub).apply { setPadding(0, dp(6), 0, 0) })
+        info.addView(label(
+            "© OpenStreetMap contributors, data under ODbL — tap for licence",
+            12f, blue).apply {
+            setPadding(0, dp(4), 0, 0)
+            isClickable = true
+            setOnClickListener { openExternal("https://www.openstreetmap.org/copyright") }
+        })
         info.addView(primaryButton("Directions") {
             openExternal("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng")
         })
@@ -1699,7 +1729,7 @@ class MainActivity : Activity() {
                     val rssi = current.rssi
                     val colour = when {
                         rssi >= -55 -> green
-                        rssi >= -68 -> Color.parseColor("#64D2FF")
+                        rssi >= -68 -> Color.parseColor("#38BDF8")
                         rssi >= -82 -> orange
                         else -> red
                     }
