@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.5 — 30 Dec 2026
+
+Stay signed in. Sign in once on Apple's page and GX6 Find now works
+harder to keep that session saved on this phone, so reopening goes
+straight to your devices — across closing the app, restarting the
+phone and installing app updates.
+
+- Session cookies are flushed to disk on every sign-in redirect hop,
+  page start/commit/finish, every 30 seconds while open, and on
+  pause/stop — a sudden process kill no longer loses a fresh sign-in.
+- Apple sign-in popup windows are handled in the same WebView, so
+  the session lands in the same store instead of being dropped.
+- Reopening returns to your last Apple page (validated Apple https
+  URL only); Settings shows the saved-session status and when the
+  map last loaded.
+- First-run wording now says: if Apple asks "Trust this browser?"
+  or "Stay signed in?", choose Trust / Yes.
+- If Apple expires the session, the app says so plainly and Apple's
+  sign-in page is right there; sign-out now asks first and clears
+  everything, including saved-page bookkeeping.
+- Your Apple password is still never seen, stored or autofilled —
+  only Apple's session cookies/web storage, on this phone only,
+  excluded from backups (allowBackup=false), protected by your
+  phone lock. Apple controls session expiry and may still ask you
+  to sign in or enter a code again sometimes.
+- Same package, same signing key — installs over v1.4 keeping your
+  saved session and settings.
+
 ## 1.4 — 29 Dec 2026
 
 New icon + clearer independent-app wording, same app. GX6 Find gets

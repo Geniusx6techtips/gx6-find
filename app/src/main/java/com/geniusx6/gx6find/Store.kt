@@ -119,4 +119,20 @@ class Store(context: Context) {
     var dismissedUpdateVersion: String
         get() = prefs.getString("dismissed_update_version", "") ?: ""
         set(v) { prefs.edit().putString("dismissed_update_version", v).apply() }
+
+    // v1.5 saved-session bookkeeping. Only the last Apple page URL and
+    // when the map last loaded — never a password, never cookie values.
+    // commit() (not apply()) so a process kill right after sign-in
+    // cannot lose these.
+    var lastAppleUrl: String
+        get() = prefs.getString("last_apple_url", "") ?: ""
+        set(v) { prefs.edit().putString("last_apple_url", v).commit() }
+
+    var lastMapLoadMs: Long
+        get() = prefs.getLong("last_map_load_ms", 0L)
+        set(v) { prefs.edit().putLong("last_map_load_ms", v).commit() }
+
+    fun clearSessionBookkeeping() {
+        prefs.edit().remove("last_apple_url").remove("last_map_load_ms").commit()
+    }
 }

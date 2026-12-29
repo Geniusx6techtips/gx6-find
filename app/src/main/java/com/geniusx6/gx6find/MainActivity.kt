@@ -1,4 +1,4 @@
-// GX6 Find by GeniusX6 (Adhip Pandey) — finder for Android (v1.4).
+// GX6 Find by GeniusX6 (Adhip Pandey) — finder for Android (v1.5).
 //
 // Opens Apple's own iCloud page for your devices, full-screen, with
 // the sign-in session saved on this phone so reopening goes straight to
@@ -12,7 +12,9 @@
 // optional extras, never required. v1.4 removes browser user-agent
 // spoofing (honest WebView user-agent), adds the new GX6 family icon,
 // renames the Me tab to Settings, and adds clearer independent-app
-// wording. v1.3 added an in-app updater that
+// wording. v1.5 hardens saved-session persistence (aggressive cookie
+// flushing, popup sign-in windows, last-page restore) so sign-in
+// sticks across close/reopen, reboot and updates. v1.3 added an in-app updater that
 // checks GitHub Releases in the background (throttled, never blocking
 // the map) and can download + hand an update to Android's
 // installer — one Install tap, as sideloaded apps cannot install
@@ -186,10 +188,26 @@ class MainActivity : Activity() {
         }
     }
 
+    // v1.5: flush the saved Apple session to disk regularly while the
+    // app is open, so a sudden process kill cannot lose a fresh
+    // sign-in. Cookies only — never the password.
+    private val sessionFlush = object : Runnable {
+        override fun run() {
+            flushSession()
+            main.postDelayed(this, 30_000)
+        }
+    }
+
+    private fun flushSession() {
+        try { CookieManager.getInstance().flush() } catch (e: Exception) { }
+    }
+
     override fun onResume() {
         super.onResume()
         main.removeCallbacks(autoRefresh)
         main.postDelayed(autoRefresh, 15_000)
+        main.removeCallbacks(sessionFlush)
+        main.postDelayed(sessionFlush, 30_000)
         // Back from Android Settings after allowing installs: finish
         // the update we already downloaded, no re-download needed.
         if (awaitingInstallPermission) {
@@ -215,13 +233,16 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         main.removeCallbacks(autoRefresh)
-        // Persist the Apple session cookies to disk so a process kill
-        // or reboot does not lose the saved sign-in.
-        try { CookieManager.getInstance().flush() } catch (e: Exception) { }
+        main.removeCallbacks(sessionFlush)
+        // Persist the Apple session cookies + last page to disk so a
+        // process kill or reboot does not lose the saved sign-in.
+        flushSession()
+        appleWeb?.url?.let { if (SessionLogic.isAppleHost(it)) store.lastAppleUrl = it }
         super.onPause()
     }
 
     override fun onStop() {
+        flushSession()
         super.onStop()
         // Re-lock the saved Apple session when the app leaves the
         // foreground — but not while the unlock prompt itself (or a
@@ -259,7 +280,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         ble.stop()
-        try { CookieManager.getInstance().flush() } catch (e: Exception) { }
+        flushSession()
         appleWeb?.let { web ->
             (web.parent as? ViewGroup)?.removeView(web)
             web.stopLoading(); web.destroy()
@@ -487,25 +508,18 @@ class MainActivity : Activity() {
     // ---------- Your Apple devices (Apple's page) ----------
 
     private fun appleSessionSaved(): Boolean {
-        // Detect a saved Apple session from cookies only. This says a
-        // session was saved on this phone — Apple may still have expired
-        // it server-side, so never claim a guaranteed live login.
+        // Detect a saved Apple session from cookie names only (values
+        // never read). A saved session may still be expired
+        // server-side, so never claim a guaranteed live login.
         val cm = CookieManager.getInstance()
         val urls = listOf(
             "https://www.icloud.com", "https://www.icloud.com/find",
             "https://icloud.com", "https://appleid.apple.com"
         )
-        val markers = listOf(
-            "webauth", "ds-web-session", "session-token", "aasp", "myacinfo"
-        )
-        for (u in urls) {
-            val raw = try { cm.getCookie(u) } catch (e: Exception) { null } ?: continue
-            for (part in raw.split(";")) {
-                val name = part.substringBefore("=").trim().lowercase()
-                if (markers.any { name.contains(it) }) return true
-            }
+        return urls.any { u ->
+            SessionLogic.hasSessionCookie(
+                try { cm.getCookie(u) } catch (e: Exception) { null })
         }
-        return false
     }
 
     private fun phoneHasSecureLock(): Boolean = try {
@@ -552,6 +566,21 @@ class MainActivity : Activity() {
                 progress.progress = newProgress
                 progress.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
             }
+
+            // Apple's sign-in can open a popup window; without this it
+            // is silently dropped and sign-in never completes/saves.
+            // Load popup navigations in the same WebView so the
+            // session cookies land in the same store.
+            override fun onCreateWindow(
+                view: WebView, isDialog: Boolean, isUserGesture: Boolean,
+                resultMsg: android.os.Message?
+            ): Boolean {
+                val transport = resultMsg?.obj as? WebView.WebViewTransport
+                    ?: return false
+                transport.webView = view
+                resultMsg.sendToTarget()
+                return true
+            }
         }
         // Keep the base client's external-link handling, add cookie
         // flushing + banner refresh when a page finishes (e.g. sign-in).
@@ -560,9 +589,31 @@ class MainActivity : Activity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 base?.shouldOverrideUrlLoading(view, request) ?: false
 
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                flushSession()
+            }
+
+            override fun onPageCommitVisible(view: WebView, url: String?) {
+                super.onPageCommitVisible(view, url)
+                flushSession()
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
+                // Sign-in redirects set cookies mid-chain; flush each hop.
+                flushSession()
+                if (url != null && SessionLogic.isAppleHost(url) &&
+                    !SessionLogic.isSignInUrl(url)) store.lastAppleUrl = url
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
-                try { CookieManager.getInstance().flush() } catch (e: Exception) { }
+                flushSession()
+                if (SessionLogic.isMapUrl(url) && appleSessionSaved()) {
+                    store.lastMapLoadMs = System.currentTimeMillis()
+                    if (url != null) store.lastAppleUrl = url
+                }
                 val saved = appleSessionSaved()
                 if (tab == 1 && overlay == null && appleBannerShown != null &&
                     appleBannerShown == saved && appleUnlockedOrNoLock()
@@ -578,7 +629,7 @@ class MainActivity : Activity() {
             try { web.restoreState(state) != null } catch (e: Exception) { false }
         } ?: false
         savedWebState = null
-        if (!restored) web.loadUrl("https://www.icloud.com/find")
+        if (!restored) web.loadUrl(SessionLogic.restoreUrl(store.lastAppleUrl))
         return web
     }
 
@@ -620,14 +671,20 @@ class MainActivity : Activity() {
             // First-run / signed-out: one clear explanation, with Apple's
             // own sign-in page already loading underneath — no extra tap.
             val c = card()
-            c.addView(label("Sign in once with your Apple account", 16f, textMain, true))
+            c.addView(label(
+                if (store.lastMapLoadMs > 0)
+                    "Apple asked you to sign in again"
+                else "Sign in once — stay signed in",
+                16f, textMain, true))
             c.addView(label(
                 "Sign in on Apple's page below. The session is saved on this phone " +
                     "only, so next time you open GX6 Find it goes straight to your " +
                     "devices on the map. GX6 Find never sees or stores your Apple " +
                     "password. Apple controls the session and may ask you to sign " +
                     "in or enter a code again sometimes — if that code goes to the " +
-                    "lost iPhone, tap “Find Devices” at the bottom of Apple's screen.",
+                    "lost iPhone, tap “Find Devices” at the bottom of Apple's screen. " +
+                    "If Apple asks “Trust this browser?” or “Stay signed in?”, " +
+                    "choose Trust / Yes — that is what keeps you signed in.",
                 14f, textSub).apply { setPadding(0, dp(4), 0, 0) })
             c.addView(label(
                 "GX6 Find by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility.",
@@ -668,7 +725,20 @@ class MainActivity : Activity() {
         return column
     }
 
+    private fun confirmSignOutApple() {
+        AlertDialog.Builder(this)
+            .setTitle("Sign out of Apple in this app?")
+            .setMessage(
+                "The saved Apple session will be cleared from this phone. " +
+                    "Next time you will sign in again on Apple's page. " +
+                    "Your Apple account itself is not changed.")
+            .setPositiveButton("Sign out") { _, _ -> signOutApple(); render() }
+            .setNegativeButton("Stay signed in", null)
+            .show()
+    }
+
     private fun signOutApple() {
+        store.clearSessionBookkeeping()
         try {
             val cm = CookieManager.getInstance()
             cm.removeAllCookies(null)
@@ -1058,8 +1128,8 @@ class MainActivity : Activity() {
         val appleCard = card()
         val saved = appleSessionSaved()
         appleCard.addView(label(
-            if (saved) "● Apple session saved on this phone"
-            else "○ Not signed in yet",
+            (if (saved) "● " else "○ ") + SessionLogic.sessionStatus(
+                saved, store.lastMapLoadMs, System.currentTimeMillis()),
             16f, if (saved) green else textMain, true))
         appleCard.addView(label(
             if (saved)
@@ -1100,8 +1170,7 @@ class MainActivity : Activity() {
         appleCard.addView(lockRow)
         if (saved) {
             appleCard.addView(secondaryButton("Sign out of Apple in this app") {
-                signOutApple()
-                render()
+                confirmSignOutApple()
             })
         }
         page.addView(appleCard)
@@ -1182,6 +1251,22 @@ class MainActivity : Activity() {
         checkButton.isEnabled = !updateBusy
         updateCheckButton = checkButton
         updates.addView(checkButton)
+        updates.addView(secondaryButton("What's new") {
+            AlertDialog.Builder(this)
+                .setTitle("What's new")
+                .setMessage(
+                    "1.5 — Stay signed in. Your Apple sign-in now sticks " +
+                        "across closing the app, restarting the phone and " +
+                        "app updates: session saved harder, sign-in popups " +
+                        "handled, reopening returns to your devices. " +
+                        "Password still never stored; Apple may still " +
+                        "re-ask sometimes.\n\n" +
+                        "1.4 — New GX6 family icon, clearer independent-app " +
+                        "wording, honest browser identity.\n\n" +
+                        "1.3 — In-app updates with changelog.")
+                .setPositiveButton("OK", null)
+                .show()
+        })
         page.addView(updates)
 
         page.addView(sectionTitle("Privacy"))
@@ -1196,8 +1281,7 @@ class MainActivity : Activity() {
                 "• The Bluetooth scan never works out where you are (neverForLocation).",
             14f, textSub))
         p.addView(secondaryButton("Sign out of Apple in this app") {
-            signOutApple()
-            render()
+            confirmSignOutApple()
         })
         page.addView(p)
 
@@ -1522,7 +1606,7 @@ class MainActivity : Activity() {
     private companion object {
         // Keep in step with versionName in build-apk.sh and
         // app/build.gradle.kts (only used if PackageManager fails).
-        const val FALLBACK_VERSION = "1.4"
+        const val FALLBACK_VERSION = "1.5"
         const val UPDATE_CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000 // 6 hours
     }
 
@@ -1585,12 +1669,20 @@ class MainActivity : Activity() {
             // GX6 Find does not spoof a browser identity; sites see
             // exactly what this is. (v1.4 — spoofing removed.)
             cacheMode = WebSettings.LOAD_DEFAULT
+            // v1.5 session persistence: popup sign-in windows, no
+            // mixed content, safe browsing on. Storage/cookies stay
+            // in the app's private data directory (allowBackup=false
+            // keeps the session out of cloud/device backups).
+            setSupportMultipleWindows(true)
+            javaScriptCanOpenWindowsAutomatically = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = true
         }
         // Persistent saved session: first- and third-party cookies plus
         // DOM storage, flushed to disk on page finish and onPause.
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
-        try { CookieManager.getInstance().flush() } catch (e: Exception) { }
+        flushSession()
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()

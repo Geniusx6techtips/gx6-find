@@ -81,10 +81,13 @@ Get the latest version from GitHub Releases:
    one-time OK is normal for a sideloaded app. Play Protect may also
    show an "unknown app" warning; release signing alone does not
    remove it. Only install if the checksum matches.
-3. Open GX6 Find and sign in once on Apple's page. Remember the
-   honest limit above, and that v1.4's honest user-agent is
-   iCloud-load-unverified — use the **Browser** button if Apple's
-   page will not load inside the app.
+3. Open GX6 Find and sign in once on Apple's page. If Apple asks
+   "Trust this browser?" or "Stay signed in?", choose Trust / Yes —
+   the session is saved on this phone only (never your password),
+   so reopening goes straight to your devices, across restarts and
+   updates. Apple controls the session and may re-ask sometimes.
+   Remember the honest limit above — use the **Browser** button if
+   Apple's page will not load inside the app.
 
 Android 8.0 or newer. Free and unlimited, no ads, no account.
 
