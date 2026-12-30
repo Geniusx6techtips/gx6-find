@@ -84,6 +84,17 @@ object SessionLogic {
             agoText(nowMs - lastMapLoadMs)
     }
 
+    /**
+     * v1.6 one-time tip sheet: first run only. Never after a saved
+     * session / successful map load, never after "Got it", and
+     * "Show next time" hides it for that launch only.
+     */
+    fun shouldShowSignInTip(
+        sessionSaved: Boolean, lastMapLoadMs: Long,
+        dismissedForever: Boolean, hiddenThisLaunch: Boolean
+    ): Boolean = !sessionSaved && lastMapLoadMs <= 0L &&
+        !dismissedForever && !hiddenThisLaunch
+
     fun agoText(ageMs: Long): String = when {
         ageMs < 60_000L -> "just now"
         ageMs < 3_600_000L -> "${ageMs / 60_000L} min ago"

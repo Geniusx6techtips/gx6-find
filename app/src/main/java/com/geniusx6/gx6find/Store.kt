@@ -132,6 +132,12 @@ class Store(context: Context) {
         get() = prefs.getLong("last_map_load_ms", 0L)
         set(v) { prefs.edit().putLong("last_map_load_ms", v).commit() }
 
+    // v1.6 one-time sign-in tip: "Got it"/X dismisses forever,
+    // "Show next time" hides for that launch only (in-memory).
+    var signInTipDismissed: Boolean
+        get() = prefs.getBoolean("signin_tip_dismissed", false)
+        set(v) { prefs.edit().putBoolean("signin_tip_dismissed", v).commit() }
+
     fun clearSessionBookkeeping() {
         prefs.edit().remove("last_apple_url").remove("last_map_load_ms").commit()
     }

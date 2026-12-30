@@ -1,4 +1,4 @@
-// GX6 Find by GeniusX6 (Adhip Pandey) — finder for Android (v1.5).
+// GX6 Find by GeniusX6 (Adhip Pandey) — finder for Android (v1.6).
 //
 // Opens Apple's own iCloud page for your devices, full-screen, with
 // the sign-in session saved on this phone so reopening goes straight to
@@ -14,7 +14,14 @@
 // renames the Me tab to Settings, and adds clearer independent-app
 // wording. v1.5 hardens saved-session persistence (aggressive cookie
 // flushing, popup sign-in windows, last-page restore) so sign-in
-// sticks across close/reopen, reboot and updates. v1.3 added an in-app updater that
+// sticks across close/reopen, reboot and updates. v1.6 is a
+// professional UI redesign: one-time dismissible sign-in tip (never a
+// half-screen banner), GX app bar with session chip, full-screen
+// Apple page, polished tabs/cards, loading + offline states, and
+// Android Autofill enabled on the WebView so the phone's own password
+// manager (Samsung Pass / Google Password Manager) can offer to save
+// and fill the Apple login — the app itself still never sees, stores
+// or fills the password. v1.3 added an in-app updater that
 // checks GitHub Releases in the background (throttled, never blocking
 // the map) and can download + hand an update to Android's
 // installer — one Install tap, as sideloaded apps cannot install
@@ -50,6 +57,7 @@ import android.os.Vibrator
 import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
+import android.view.autofill.AutofillManager
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -58,6 +66,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
+import android.webkit.WebResourceError
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
@@ -104,6 +113,11 @@ class MainActivity : Activity() {
     private var appleUnlocked = false
     private var appleAuthInProgress = false
     private var appleBannerShown: Boolean? = null
+    // v1.6 tip sheet: "Show next time" hides for this launch only.
+    private var tipHiddenThisLaunch = false
+    private var expiredStripHidden = false
+    private var appleErrorView: View? = null
+    private var appleStatusChip: TextView? = null
     private var overlayKind = ""
 
     private lateinit var root: FrameLayout
@@ -126,11 +140,13 @@ class MainActivity : Activity() {
     private val dark get() =
         (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-    private val bg get() = if (dark) Color.parseColor("#000000") else Color.parseColor("#EEF1F5")
-    private val cardBg get() = if (dark) Color.parseColor("#171B24") else Color.WHITE
-    private val textMain get() = if (dark) Color.WHITE else Color.parseColor("#111114")
-    private val textSub get() = Color.parseColor("#6E7787")
-    private val divider get() = if (dark) Color.parseColor("#2A303B") else Color.parseColor("#DCE2EA")
+    // GX design system: gx-black, red "6" chip, green accent.
+    private val gxBlack get() = Color.parseColor("#0B0E14")
+    private val bg get() = if (dark) gxBlack else Color.parseColor("#F4F6F9")
+    private val cardBg get() = if (dark) Color.parseColor("#161C26") else Color.WHITE
+    private val textMain get() = if (dark) Color.WHITE else Color.parseColor("#11141A")
+    private val textSub get() = if (dark) Color.parseColor("#9AA4B2") else Color.parseColor("#66707E")
+    private val divider get() = if (dark) Color.parseColor("#262E3B") else Color.parseColor("#E3E8EF")
     private val green get() = Color.parseColor("#22C55E")
     private val blue get() = Color.parseColor("#1473E6")
     private val red get() = Color.parseColor("#E8262D")
@@ -151,12 +167,11 @@ class MainActivity : Activity() {
         }
         store = Store(this)
         ble = BleScanner(this)
-        window.statusBarColor = bg
+        window.statusBarColor = gxBlack
         window.navigationBarColor = cardBg
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility =
-            if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
-                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
         root = FrameLayout(this).apply { setBackgroundColor(bg) }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -310,6 +325,32 @@ class MainActivity : Activity() {
             setColor(color); cornerRadius = dp(radiusDp).toFloat()
         }
 
+    private fun stroked(color: Int, radiusDp: Int = 20): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color); cornerRadius = dp(radiusDp).toFloat()
+            setStroke(dp(1), divider)
+        }
+
+    /** Red "6" brand chip. */
+    private fun sixChip(sizeDp: Int = 34): TextView = TextView(this).apply {
+        text = "6"; gravity = Gravity.CENTER
+        setTextColor(Color.WHITE); textSize = (sizeDp * 0.55f)
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        background = rounded(red, 10)
+        layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
+        contentDescription = "GX6 Find"
+    }
+
+    private fun iconButton(iconRes: Int, desc: String, tint: Int, onClick: () -> Unit): ImageView =
+        ImageView(this).apply {
+            setImageResource(iconRes); setColorFilter(tint)
+            contentDescription = desc
+            isClickable = true; isFocusable = true
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            setOnClickListener { onClick() }
+        }
+
     private fun label(text: String, size: Float, color: Int, bold: Boolean = false): TextView =
         TextView(this).apply {
             this.text = text; textSize = size; setTextColor(color)
@@ -319,8 +360,8 @@ class MainActivity : Activity() {
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(cardBg)
-        setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = stroked(cardBg)
+        setPadding(dp(18), dp(16), dp(18), dp(16))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
             setMargins(dp(16), dp(6), dp(16), dp(6))
         }
@@ -334,8 +375,8 @@ class MainActivity : Activity() {
     private fun pageTitle(title: String, subtitle: String): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(18), dp(20), dp(4))
-            addView(label(title, 32f, textMain, true))
+            setPadding(dp(20), dp(20), dp(20), dp(4))
+            addView(label(title, 28f, textMain, true))
             addView(label(subtitle, 14f, textSub).apply { setPadding(0, dp(2), 0, 0) })
         }
 
@@ -358,7 +399,8 @@ class MainActivity : Activity() {
         val r = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(7), 0, dp(7))
+            setPadding(0, dp(8), 0, dp(8))
+            minimumHeight = dp(56)
             if (onClick != null) { isClickable = true; setOnClickListener { onClick() } }
             if (onLongClick != null) setOnLongClickListener { onLongClick(); true }
         }
@@ -392,7 +434,7 @@ class MainActivity : Activity() {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             background = rounded(color, 14)
             stateListAnimator = null
-            layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(52)).apply {
                 setMargins(0, dp(10), 0, dp(2))
             }
             setOnClickListener { onClick() }
@@ -404,7 +446,7 @@ class MainActivity : Activity() {
             setTextColor(blue)
             background = rounded(if (dark) Color.parseColor("#2A303B") else Color.parseColor("#E2E8F0"), 14)
             stateListAnimator = null
-            layoutParams = LinearLayout.LayoutParams(-1, dp(46)).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply {
                 setMargins(0, dp(8), 0, dp(2))
             }
             setOnClickListener { onClick() }
@@ -415,11 +457,17 @@ class MainActivity : Activity() {
     // ---------- tab bar + rendering ----------
 
     private fun tabBar(): LinearLayout {
+        val outer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        outer.addView(View(this).apply {
+            setBackgroundColor(divider)
+            layoutParams = LinearLayout.LayoutParams(-1, dp(1))
+        })
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(cardBg)
-            setPadding(0, dp(6), 0, dp(10))
+            setPadding(dp(8), dp(6), dp(8), dp(10))
         }
+        outer.addView(bar)
         val tabs = listOf(
             Triple(R.drawable.ic_people, "People", 0),
             Triple(R.drawable.ic_devices, "Devices", 1),
@@ -430,8 +478,11 @@ class MainActivity : Activity() {
             val cell = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                isClickable = true
+                layoutParams = LinearLayout.LayoutParams(0, dp(56), 1f)
+                    .apply { setMargins(dp(4), 0, dp(4), 0) }
+                setPadding(0, dp(6), 0, dp(4))
+                isClickable = true; isFocusable = true
+                contentDescription = name
                 setOnClickListener {
                     if (tab != index) {
                         tab = index
@@ -447,13 +498,15 @@ class MainActivity : Activity() {
             cell.tag = "tab_$index"
             cell.addView(ImageView(this).apply {
                 setImageResource(icon)
-                layoutParams = LinearLayout.LayoutParams(dp(26), dp(26))
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
             })
-            cell.addView(label(name, 11f, textSub, true))
+            cell.addView(label(name, 11f, textSub, true).apply {
+                setPadding(0, dp(2), 0, 0)
+            })
             bar.addView(cell)
         }
-        bar.tag = "tabbar"
-        return bar
+        outer.tag = "tabbar"
+        return outer
     }
 
     private fun rebuildChrome() {
@@ -465,10 +518,14 @@ class MainActivity : Activity() {
 
     private fun paintTabs() {
         val column = root.getChildAt(0) as LinearLayout
-        val bar = column.getChildAt(1) as LinearLayout
+        val outer = column.getChildAt(1) as LinearLayout
+        val bar = outer.getChildAt(1) as LinearLayout
         for (i in 0 until bar.childCount) {
             val cell = bar.getChildAt(i) as LinearLayout
             val selected = i == tab
+            cell.background = if (selected)
+                rounded(if (dark) Color.parseColor("#12351F") else Color.parseColor("#DCF5E4"), 16)
+                else null
             (cell.getChildAt(0) as ImageView).setColorFilter(if (selected) green else textSub)
             (cell.getChildAt(1) as TextView).setTextColor(if (selected) green else textSub)
         }
@@ -592,6 +649,14 @@ class MainActivity : Activity() {
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 flushSession()
+                if (appleErrorView != null) { appleErrorView = null }
+            }
+
+            override fun onReceivedError(
+                view: WebView, request: WebResourceRequest, error: WebResourceError
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request.isForMainFrame) showAppleError(view)
             }
 
             override fun onPageCommitVisible(view: WebView, url: String?) {
@@ -635,73 +700,226 @@ class MainActivity : Activity() {
 
     private fun appleUnlockedOrNoLock(): Boolean = !appleLockRequired()
 
+    private fun sessionChip(saved: Boolean): TextView = TextView(this).apply {
+        text = if (saved) "●  Signed in" else "○  Sign in needed"
+        textSize = 12f
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        setTextColor(if (saved) green else Color.parseColor("#F5B544"))
+        background = rounded(Color.parseColor("#1B222E"), 999)
+        setPadding(dp(10), dp(5), dp(10), dp(5))
+        contentDescription = if (saved) "Apple session saved" else "Apple sign-in needed"
+    }
+
     private fun buildApplePage(): View {
         if (appleLockRequired()) return buildAppleLockPage()
+        val web = appleWebView()
+        val saved = appleSessionSaved()
+        appleBannerShown = !saved
+        if (saved) store.signInTipDismissed = true // signed in: tip never again
+
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
         }
-        val web = appleWebView()
-        // Top bar: title + Reload + Browser fallback + other finders.
+        // GX app bar: red 6 chip, title, session chip, icon actions.
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(cardBg)
-            setPadding(dp(16), dp(10), dp(8), dp(10))
+            setBackgroundColor(gxBlack)
+            setPadding(dp(16), dp(10), dp(4), dp(10))
         }
-        bar.addView(label("Your Apple devices (Apple's page)", 16f, textMain, true).apply {
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f); maxLines = 1
-        })
-        fun barButton(text: String, action: () -> Unit) = Button(this).apply {
-            this.text = text; textSize = 14f; isAllCaps = false
-            setTextColor(blue); background = null; stateListAnimator = null
-            setOnClickListener { action() }
+        bar.addView(sixChip())
+        val titles = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, dp(8), 0)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
-        bar.addView(barButton("Reload") { web.reload() })
-        bar.addView(barButton("Browser") { openExternal(web.url ?: "https://www.icloud.com/find") })
-        bar.addView(barButton("More") { openDevicesExtras() })
+        titles.addView(label("GX6 Find", 19f, Color.WHITE, true).apply { maxLines = 1 })
+        val chip = sessionChip(saved)
+        appleStatusChip = chip
+        chip.layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+            setMargins(0, dp(3), 0, 0)
+        }
+        titles.addView(chip)
+        bar.addView(titles)
+        bar.addView(iconButton(R.drawable.ic_refresh, "Reload Apple's page",
+            Color.WHITE) { web.reload() })
+        bar.addView(iconButton(R.drawable.ic_more, "More finders and options",
+            Color.WHITE) { appleMoreMenu(web) })
         column.addView(bar)
         appleProgress?.let { prog ->
             (prog.parent as? ViewGroup)?.removeView(prog)
+            prog.progressTintList = android.content.res.ColorStateList.valueOf(green)
             column.addView(prog)
         }
-        val saved = appleSessionSaved()
-        appleBannerShown = !saved
-        if (!saved) {
-            // First-run / signed-out: one clear explanation, with Apple's
-            // own sign-in page already loading underneath — no extra tap.
-            val c = card()
-            c.addView(label(
-                if (store.lastMapLoadMs > 0)
-                    "Apple asked you to sign in again"
-                else "Sign in once — stay signed in",
-                16f, textMain, true))
-            c.addView(label(
-                "Sign in on Apple's page below. The session is saved on this phone " +
-                    "only, so next time you open GX6 Find it goes straight to your " +
-                    "devices on the map. GX6 Find never sees or stores your Apple " +
-                    "password. Apple controls the session and may ask you to sign " +
-                    "in or enter a code again sometimes — if that code goes to the " +
-                    "lost iPhone, tap “Find Devices” at the bottom of Apple's screen. " +
-                    "If Apple asks “Trust this browser?” or “Stay signed in?”, " +
-                    "choose Trust / Yes — that is what keeps you signed in.",
-                14f, textSub).apply { setPadding(0, dp(4), 0, 0) })
-            c.addView(label(
-                "GX6 Find by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility.",
-                12f, textSub).apply { setPadding(0, dp(8), 0, 0) })
-            column.addView(c)
+        if (!saved && store.lastMapLoadMs > 0 && !expiredStripHidden) {
+            // Slim one-line strip, not a banner: session expired.
+            val strip = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundColor(if (dark) Color.parseColor("#33270E")
+                    else Color.parseColor("#FFF3D6"))
+                setPadding(dp(16), dp(4), dp(4), dp(4))
+            }
+            strip.addView(label(
+                "Apple asked you to sign in again — sign in below and choose Trust / Yes.",
+                13f, textMain).apply {
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            strip.addView(iconButton(R.drawable.ic_close, "Dismiss", textSub) {
+                expiredStripHidden = true; render()
+            })
+            column.addView(strip)
         }
         if (store.appleLockEnabled && !phoneHasSecureLock()) {
             column.addView(label(
-                "⚠ No phone lock is set, so your saved Apple sign-in is not " +
-                    "protected. Set a fingerprint, face or PIN lock in Android " +
-                    "Settings to protect it.",
+                "⚠ No phone lock is set, so your saved Apple sign-in is not protected. " +
+                    "Set a fingerprint, face or PIN lock in Android Settings.",
                 13f, orange).apply { setPadding(dp(20), dp(8), dp(20), dp(4)) })
         }
+        // Full-screen Apple page; tip sheet + error card float over it.
+        val host = FrameLayout(this)
         (web.parent as? ViewGroup)?.removeView(web)
-        column.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        host.addView(web, FrameLayout.LayoutParams(-1, -1))
+        appleErrorView?.let { err ->
+            (err.parent as? ViewGroup)?.removeView(err)
+            host.addView(err, FrameLayout.LayoutParams(-1, -1))
+        }
+        if (SessionLogic.shouldShowSignInTip(saved, store.lastMapLoadMs,
+                store.signInTipDismissed, tipHiddenThisLaunch)) {
+            host.addView(signInTipSheet(),
+                FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
+                    setMargins(dp(16), 0, dp(16), dp(16))
+                })
+        }
+        column.addView(host, LinearLayout.LayoutParams(-1, 0, 1f))
         return column
     }
+
+    /** One-time sign-in tip: short sheet, Got it / Show next time / X. */
+    private fun signInTipSheet(): LinearLayout {
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = stroked(cardBg, 24)
+            setPadding(dp(20), dp(16), dp(20), dp(16))
+            elevation = dp(8).toFloat()
+        }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(sixChip(30))
+        head.addView(label("Sign in once — stay signed in", 17f, textMain, true).apply {
+            setPadding(dp(10), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+        head.addView(iconButton(R.drawable.ic_close, "Dismiss tip", textSub) {
+            store.signInTipDismissed = true; render()
+        })
+        sheet.addView(head)
+        sheet.addView(label(
+            "• Sign in on Apple's page — the session is saved on this phone only.\n" +
+                "• If Apple asks “Trust this browser?”, choose Trust / Yes.\n" +
+                "• Your phone may offer to save the login in Samsung Pass or " +
+                "Google Password Manager — GX6 Find never sees your password.",
+            14f, textSub).apply { setPadding(0, dp(10), 0, 0) })
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            setPadding(0, dp(12), 0, 0)
+        }
+        actions.addView(Button(this).apply {
+            text = "Show next time"; textSize = 15f; isAllCaps = false
+            setTextColor(textSub); background = null; stateListAnimator = null
+            minimumHeight = dp(48)
+            setOnClickListener { tipHiddenThisLaunch = true; render() }
+        })
+        actions.addView(Button(this).apply {
+            text = "Got it"; textSize = 15f; isAllCaps = false
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            background = rounded(green, 999); stateListAnimator = null
+            minimumHeight = dp(48)
+            setPadding(dp(28), 0, dp(28), 0)
+            layoutParams = LinearLayout.LayoutParams(-2, dp(48)).apply {
+                setMargins(dp(8), 0, 0, 0)
+            }
+            setOnClickListener { store.signInTipDismissed = true; render() }
+        })
+        sheet.addView(actions)
+        return sheet
+    }
+
+    private fun appleMoreMenu(web: WebView) {
+        AlertDialog.Builder(this)
+            .setTitle("GX6 Find")
+            .setItems(arrayOf(
+                "Open in browser",
+                "Other finders (Home Assistant, Google, Samsung)",
+                "Password manager settings",
+                "About & licences"
+            )) { _, which ->
+                when (which) {
+                    0 -> openExternal(web.url ?: "https://www.icloud.com/find")
+                    1 -> openDevicesExtras()
+                    2 -> openAutofillSettings()
+                    else -> { tab = 3; rebuildChrome(); render() }
+                }
+            }
+            .show()
+    }
+
+    /** Offline / load-error card over the WebView, with retry. */
+    private fun showAppleError(web: WebView) {
+        if (appleErrorView != null) return
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setBackgroundColor(bg)
+            setPadding(dp(28), dp(48), dp(28), dp(28))
+        }
+        card.addView(iconCircle(R.drawable.ic_radar, red, 72))
+        card.addView(label("Couldn't load Apple's page", 22f, textMain, true).apply {
+            gravity = Gravity.CENTER; setPadding(0, dp(20), 0, 0)
+        })
+        card.addView(label(
+            "Check your internet connection, then try again. " +
+                "Your saved Apple sign-in is still on this phone.",
+            15f, textSub).apply {
+            gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(12))
+        })
+        card.addView(primaryButton("Try again") {
+            appleErrorView = null; render(); web.reload()
+        })
+        card.addView(secondaryButton("Open in browser") {
+            openExternal(web.url ?: "https://www.icloud.com/find")
+        })
+        appleErrorView = card
+        if (tab == 1 && overlay == null) render()
+    }
+
+    /**
+     * Open the phone's autofill / password-manager settings so the
+     * user can pick Samsung Pass or Google Password Manager. The app
+     * never reads or stores the Apple password itself.
+     */
+    private fun openAutofillSettings() {
+        val attempts = listOf(
+            Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE,
+                Uri.parse("package:$packageName")),
+            Intent("android.settings.AUTOFILL_SETTINGS"),
+            Intent(Settings.ACTION_SETTINGS)
+        )
+        for (intent in attempts) {
+            try { startActivity(intent); return } catch (e: Exception) { }
+        }
+        toast("Open Settings → General management → Passwords, passkeys and autofill.")
+    }
+
+    private fun autofillServiceEnabled(): Boolean = try {
+        val am = getSystemService(AutofillManager::class.java)
+        am?.hasEnabledAutofillServices() == true
+    } catch (e: Exception) { false }
 
     private fun buildAppleLockPage(): View {
         val column = LinearLayout(this).apply {
@@ -710,7 +928,7 @@ class MainActivity : Activity() {
             setBackgroundColor(bg)
             setPadding(dp(24), dp(48), dp(24), dp(24))
         }
-        column.addView(iconCircle(R.drawable.ic_pin, green, 72))
+        column.addView(iconCircle(R.drawable.ic_lock, green, 72))
         column.addView(label("Your Apple devices are locked", 24f, textMain, true).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(20), 0, 0)
         })
@@ -753,6 +971,8 @@ class MainActivity : Activity() {
             web.loadUrl("https://www.icloud.com/find")
         }
         appleBannerShown = null
+        appleErrorView = null
+        expiredStripHidden = false
         toast("Signed out of Apple in GX6 Find. The saved session was cleared from this phone.")
     }
 
@@ -1064,6 +1284,8 @@ class MainActivity : Activity() {
             .sortedByDescending { it.rssi }
         if (visible.isEmpty()) {
             val c = card()
+            c.addView(row(R.drawable.ic_radar, textSub,
+                if (ble.scanning) "Listening…" else "Nothing scanned yet", ""))
             c.addView(label(
                 if (ble.scanning)
                     "Nothing heard yet. Get closer to the item — Bluetooth reaches roughly 10–30 m indoors, less through walls."
@@ -1175,6 +1397,45 @@ class MainActivity : Activity() {
         }
         page.addView(appleCard)
 
+        page.addView(sectionTitle("Password manager"))
+        val pm = card()
+        pm.addView(row(R.drawable.ic_key, green, "Save the login in your phone",
+            if (autofillServiceEnabled())
+                "Autofill is on — Samsung Pass / Google Password Manager can offer to save and fill your Apple login on Apple's page"
+            else
+                "Autofill looks off — turn it on so Samsung Pass / Google Password Manager can save your Apple login"))
+        pm.addView(label(
+            "Two separate saves: the Apple session is saved inside GX6 Find " +
+                "(that's what keeps you signed in), and your password can be " +
+                "saved by your phone's password manager when it offers. " +
+                "GX6 Find never sees, stores or fills your password.\n\n" +
+                "On Samsung: Settings → General management → Passwords, " +
+                "passkeys and autofill → Preferred service → Samsung Pass " +
+                "or Google. Honest limit: autofill inside apps' web pages " +
+                "is controlled by the phone and Apple’s page, so the offer " +
+                "may not appear every time — the saved session still works.",
+            14f, textSub).apply { setPadding(0, dp(6), 0, 0) })
+        pm.addView(primaryButton("Open autofill settings") { openAutofillSettings() })
+        val tipRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(14), 0, 0)
+            minimumHeight = dp(48)
+        }
+        tipRow.addView(label(
+            "Show sign-in tips\nThe short tip sheet on the Devices tab",
+            14f, textMain).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        tipRow.addView(Switch(this).apply {
+            isChecked = !store.signInTipDismissed
+            contentDescription = "Show sign-in tips"
+            setOnCheckedChangeListener { _, checked ->
+                store.signInTipDismissed = !checked
+                if (checked) tipHiddenThisLaunch = false
+            }
+        })
+        pm.addView(tipRow)
+        page.addView(pm)
+
         page.addView(sectionTitle("Home Assistant (optional extra)"))
         val c = card()
         c.addView(label(
@@ -1255,7 +1516,15 @@ class MainActivity : Activity() {
             AlertDialog.Builder(this)
                 .setTitle("What's new")
                 .setMessage(
-                    "1.5 — Stay signed in. Your Apple sign-in now sticks " +
+                    "1.6 — Professional redesign. One-time tip sheet " +
+                        "(Got it / Show next time) instead of the giant " +
+                        "banner, full-screen Apple page, GX app bar with " +
+                        "signed-in chip, polished tabs and cards, offline " +
+                        "retry screen, and Android Autofill enabled so " +
+                        "Samsung Pass / Google Password Manager can save " +
+                        "your Apple login. Password still never stored " +
+                        "by the app.\n\n" +
+                        "1.5 — Stay signed in. Your Apple sign-in now sticks " +
                         "across closing the app, restarting the phone and " +
                         "app updates: session saved harder, sign-in popups " +
                         "handled, reopening returns to your devices. " +
@@ -1274,7 +1543,9 @@ class MainActivity : Activity() {
         p.addView(label(
             "• Apple sign-in happens on Apple's own page. GX6 Find never sees or stores " +
                 "your Apple password; only Apple's session cookies are saved, on this " +
-                "phone only, and sign-out below clears them.\n" +
+                "phone only, and sign-out below clears them. If your phone offers to " +
+                "save the password in Samsung Pass / Google Password Manager, that " +
+                "save is between you, Apple and your password manager.\n" +
                 "• Your Home Assistant token is encrypted with the Android Keystore.\n" +
                 "• Location is read only when you tap for it, and never sent anywhere " +
                 "by this app.\n" +
@@ -1606,7 +1877,7 @@ class MainActivity : Activity() {
     private companion object {
         // Keep in step with versionName in build-apk.sh and
         // app/build.gradle.kts (only used if PackageManager fails).
-        const val FALLBACK_VERSION = "1.5"
+        const val FALLBACK_VERSION = "1.6"
         const val UPDATE_CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000 // 6 hours
     }
 
@@ -1633,22 +1904,19 @@ class MainActivity : Activity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(cardBg)
-            setPadding(dp(8), dp(10), dp(8), dp(10))
+            setBackgroundColor(gxBlack)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
-        bar.addView(Button(this).apply {
-            text = "‹ Back"; textSize = 16f; isAllCaps = false
-            setTextColor(blue); background = null; stateListAnimator = null
-            setOnClickListener { closeOverlay() }
-        })
-        bar.addView(label(title, 16f, textMain, true).apply {
+        bar.addView(iconButton(R.drawable.ic_back, "Back", Color.WHITE) { closeOverlay() })
+        bar.addView(label(title, 17f, Color.WHITE, true).apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             maxLines = 1
         })
         for ((name, action) in actions) {
             bar.addView(Button(this).apply {
                 text = name; textSize = 14f; isAllCaps = false
-                setTextColor(blue); background = null; stateListAnimator = null
+                setTextColor(Color.WHITE); background = null; stateListAnimator = null
+                minimumHeight = dp(48)
                 setOnClickListener { action() }
             })
         }
@@ -1656,7 +1924,17 @@ class MainActivity : Activity() {
     }
 
     private fun makeWebView(): WebView {
+        // Activity context (not application) is required for Android
+        // Autofill to attach to WebView content.
         val web = WebView(this)
+        // v1.6: let the phone's password manager (Samsung Pass /
+        // Google Password Manager) offer to save + fill logins on
+        // Apple's page. The app never sees, stores or fills the
+        // password — the system autofill service talks to the page.
+        web.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
+        web.isFocusable = true
+        web.isFocusableInTouchMode = true
+        web.contentDescription = "Apple's devices page"
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

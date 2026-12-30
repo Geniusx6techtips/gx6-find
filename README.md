@@ -26,8 +26,10 @@ map, or use Precision Finding. Anyone claiming otherwise is faking it.
 
 What GX6 Find does instead: the Devices tab opens Apple's own iCloud
 page for your devices (`icloud.com/find`) inside the app, full-screen,
-with Reload and open-in-browser in the top bar. You sign in on
-Apple's page — GX6 Find never sees or stores your password — and the
+full-screen under a GX app bar (session chip, reload, more). A short
+one-time tip sheet explains sign-in on first run — **Got it** dismisses
+it forever. You sign in on Apple's page — GX6 Find never sees or
+stores your password — and the
 session is saved on this phone only, protected by your phone lock
 (fingerprint, face or PIN; toggle in the Settings tab), so reopening
 goes straight to your devices. Apple controls the session and may ask
@@ -83,7 +85,10 @@ Get the latest version from GitHub Releases:
    remove it. Only install if the checksum matches.
 3. Open GX6 Find and sign in once on Apple's page. If Apple asks
    "Trust this browser?" or "Stay signed in?", choose Trust / Yes —
-   the session is saved on this phone only (never your password),
+   the session is saved on this phone only (never your password;
+   Android Autofill is enabled so Samsung Pass / Google Password
+   Manager can offer to save the login — see Settings → Password
+   manager),
    so reopening goes straight to your devices, across restarts and
    updates. Apple controls the session and may re-ask sometimes.
    Remember the honest limit above — use the **Browser** button if

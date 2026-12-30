@@ -38,5 +38,11 @@ fun main() {
     check(SessionLogic.sessionStatus(true, 1000, 1000 + 5 * 60_000).contains("5 min ago"), "status last load")
     check(SessionLogic.agoText(30_000) == "just now", "ago just now")
     check(SessionLogic.agoText(2 * 3_600_000L) == "2 hr ago", "ago hours")
+    // v1.6 tip sheet
+    check(SessionLogic.shouldShowSignInTip(false,0,false,false), "tip first run")
+    check(!SessionLogic.shouldShowSignInTip(true,0,false,false), "tip never when signed in")
+    check(!SessionLogic.shouldShowSignInTip(false,5,false,false), "tip never after map load")
+    check(!SessionLogic.shouldShowSignInTip(false,0,true,false), "tip Got it forever")
+    check(!SessionLogic.shouldShowSignInTip(false,0,false,true), "tip show next time hides launch")
     println("SessionLogicTest: $n checks passed")
 }

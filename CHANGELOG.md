@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.6 — 30 Dec 2026
+
+Professional redesign. The giant sign-in banner is gone.
+
+- One-time tip sheet on first run only: short bullets, **Got it**
+  (never shows again), **Show next time** (hides for that launch),
+  and a close button. After a successful sign-in it never returns.
+  Settings → Password manager has a "Show sign-in tips" toggle.
+  The legal/disclaimer text lives in Settings → About, not on the
+  sign-in screen. An expired session now shows a slim one-line
+  strip you can dismiss, not a half-screen block.
+- GX design system throughout: gx-black app bar with the red "6"
+  chip, GX6 Find title, Signed in / Sign in needed session chip,
+  icon buttons for reload and more, full-screen Apple page,
+  polished bottom navigation with selected pill, stroked cards,
+  consistent spacing/typography, light and dark themes,
+  accessibility labels and 48dp touch targets. People, Items and
+  Settings screens match; empty states and the lock screen too.
+- Loading progress bar, plus an offline/load-error screen with
+  Try again and Open in browser instead of a blank page.
+- Password-manager support: Android Autofill is enabled on the
+  WebView (activity context + importantForAutofill), so Samsung
+  Pass / Google Password Manager can offer to save and fill your
+  Apple login on Apple's page. Settings → Password manager explains
+  the two saves (session in the app, password in your manager) and
+  opens autofill settings. GX6 Find still never sees, stores or
+  fills your password. Honest limit: autofill inside an app's web
+  page is controlled by the phone and Apple's page, so the save
+  offer may not appear every time — the saved session still works.
+- Session persistence, updater, licences and honest browser
+  identity unchanged from v1.5. Same package, same signing key —
+  installs over v1.5 keeping your saved session and settings.
+
 ## 1.5 — 30 Dec 2026
 
 Stay signed in. Sign in once on Apple's page and GX6 Find now works
