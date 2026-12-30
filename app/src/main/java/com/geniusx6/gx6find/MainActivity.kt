@@ -1,4 +1,4 @@
-// GX6 Find by GeniusX6 (Adhip Pandey) — finder for Android (v1.6).
+// Find GX6 by GeniusX6 (Adhip Pandey) — finder for Android (v1.7).
 //
 // Opens Apple's own iCloud page for your devices, full-screen, with
 // the sign-in session saved on this phone so reopening goes straight to
@@ -234,7 +234,7 @@ class MainActivity : Activity() {
             } else if (file != null) {
                 setUpdateStatus(
                     "Update downloaded, but Android still needs your OK to let " +
-                        "GX6 Find install it. Tap “Check for updates” and try again " +
+                        "Find GX6 install it. Tap “Check for updates” and try again " +
                         "when you're ready."
                 )
                 toast("Install not allowed yet, so the update was not installed.")
@@ -338,7 +338,7 @@ class MainActivity : Activity() {
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         background = rounded(red, 10)
         layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
-        contentDescription = "GX6 Find"
+        contentDescription = "Find GX6"
     }
 
     private fun iconButton(iconRes: Int, desc: String, tint: Int, onClick: () -> Unit): ImageView =
@@ -734,7 +734,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, dp(8), 0)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
-        titles.addView(label("GX6 Find", 19f, Color.WHITE, true).apply { maxLines = 1 })
+        titles.addView(label("Find GX6", 19f, Color.WHITE, true).apply { maxLines = 1 })
         val chip = sessionChip(saved)
         appleStatusChip = chip
         chip.layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
@@ -821,7 +821,7 @@ class MainActivity : Activity() {
             "• Sign in on Apple's page — the session is saved on this phone only.\n" +
                 "• If Apple asks “Trust this browser?”, choose Trust / Yes.\n" +
                 "• Your phone may offer to save the login in Samsung Pass or " +
-                "Google Password Manager — GX6 Find never sees your password.",
+                "Google Password Manager — Find GX6 never sees your password.",
             14f, textSub).apply { setPadding(0, dp(10), 0, 0) })
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -852,7 +852,7 @@ class MainActivity : Activity() {
 
     private fun appleMoreMenu(web: WebView) {
         AlertDialog.Builder(this)
-            .setTitle("GX6 Find")
+            .setTitle("Find GX6")
             .setItems(arrayOf(
                 "Open in browser",
                 "Other finders (Home Assistant, Google, Samsung)",
@@ -973,7 +973,7 @@ class MainActivity : Activity() {
         appleBannerShown = null
         appleErrorView = null
         expiredStripHidden = false
-        toast("Signed out of Apple in GX6 Find. The saved session was cleared from this phone.")
+        toast("Signed out of Apple in Find GX6. The saved session was cleared from this phone.")
     }
 
     // ---------- shared entity rows ----------
@@ -1355,14 +1355,14 @@ class MainActivity : Activity() {
             16f, if (saved) green else textMain, true))
         appleCard.addView(label(
             if (saved)
-                "Opening GX6 Find should go straight to your devices. Apple " +
+                "Opening Find GX6 should go straight to your devices. Apple " +
                     "controls the session and may still ask you to sign in or " +
                     "enter a code again sometimes — that is Apple's rule, not " +
                     "the app forgetting you. If a code goes to the lost iPhone, " +
                     "tap “Find Devices” at the bottom of Apple's screen."
             else
                 "Open the Devices tab and sign in once on Apple's page. The " +
-                    "session is saved on this phone only; GX6 Find never sees " +
+                    "session is saved on this phone only; Find GX6 never sees " +
                     "or stores your Apple password.",
             14f, textSub).apply { setPadding(0, dp(4), 0, 0) })
         if (!phoneHasSecureLock()) {
@@ -1405,10 +1405,10 @@ class MainActivity : Activity() {
             else
                 "Autofill looks off — turn it on so Samsung Pass / Google Password Manager can save your Apple login"))
         pm.addView(label(
-            "Two separate saves: the Apple session is saved inside GX6 Find " +
+            "Two separate saves: the Apple session is saved inside Find GX6 " +
                 "(that's what keeps you signed in), and your password can be " +
                 "saved by your phone's password manager when it offers. " +
-                "GX6 Find never sees, stores or fills your password.\n\n" +
+                "Find GX6 never sees, stores or fills your password.\n\n" +
                 "On Samsung: Settings → General management → Passwords, " +
                 "passkeys and autofill → Preferred service → Samsung Pass " +
                 "or Google. Honest limit: autofill inside apps' web pages " +
@@ -1440,7 +1440,7 @@ class MainActivity : Activity() {
         val c = card()
         c.addView(label(
             "One-time setup. In Home Assistant open your profile (bottom left) → " +
-                "Security → Long-lived access tokens → Create token, name it GX6 Find, " +
+                "Security → Long-lived access tokens → Create token, name it Find GX6, " +
                 "and paste it here. It is encrypted on this phone and only ever sent " +
                 "to your own server.",
             14f, textSub))
@@ -1494,9 +1494,9 @@ class MainActivity : Activity() {
 
         page.addView(sectionTitle("Updates"))
         val updates = card()
-        updates.addView(label("GX6 Find ${currentVersion()}", 16f, textMain, true))
+        updates.addView(label("Find GX6 ${currentVersion()}", 16f, textMain, true))
         updates.addView(label(
-            "GX6 Find checks GitHub for a newer version in the background " +
+            "Find GX6 checks GitHub for a newer version in the background " +
                 "(at most once every 6 hours) and only speaks up when one is " +
                 "found. Updates download inside the app; Android then asks " +
                 "you to tap Install once — sideloaded apps can't install " +
@@ -1516,7 +1516,9 @@ class MainActivity : Activity() {
             AlertDialog.Builder(this)
                 .setTitle("What's new")
                 .setMessage(
-                    "1.6 — Professional redesign. One-time tip sheet " +
+                    "1.7 — Find GX6: new name, same app. Your saved Apple " +
+                        "session and settings stay exactly as they are.\n\n" +
+                        "1.6 — Professional redesign. One-time tip sheet " +
                         "(Got it / Show next time) instead of the giant " +
                         "banner, full-screen Apple page, GX app bar with " +
                         "signed-in chip, polished tabs and cards, offline " +
@@ -1541,7 +1543,7 @@ class MainActivity : Activity() {
         page.addView(sectionTitle("Privacy"))
         val p = card()
         p.addView(label(
-            "• Apple sign-in happens on Apple's own page. GX6 Find never sees or stores " +
+            "• Apple sign-in happens on Apple's own page. Find GX6 never sees or stores " +
                 "your Apple password; only Apple's session cookies are saved, on this " +
                 "phone only, and sign-out below clears them. If your phone offers to " +
                 "save the password in Samsung Pass / Google Password Manager, that " +
@@ -1558,10 +1560,10 @@ class MainActivity : Activity() {
 
         page.addView(sectionTitle("About"))
         val about = card()
-        about.addView(label("GX6 Find ${currentVersion()}", 16f, textMain, true))
+        about.addView(label("Find GX6 ${currentVersion()}", 16f, textMain, true))
         about.addView(label(
             "Free and unlimited, like every GX6 app.\nCreated by GeniusX6 (Adhip Pandey).\n\n" +
-                "GX6 Find by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility. Apple, Find My, iPhone, AirTag, AirPods and FaceTime are trademarks of Apple Inc., registered in the U.S. and other countries and regions. iCloud is a service mark of Apple Inc. Android is a trademark of Google LLC. Samsung, Galaxy and SmartTag are trademarks of Samsung Electronics. Home Assistant is a trademark of the Open Home Foundation / its respective owners.",
+                "Find GX6 by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility. Apple, Find My, iPhone, AirTag, AirPods and FaceTime are trademarks of Apple Inc., registered in the U.S. and other countries and regions. iCloud is a service mark of Apple Inc. Android is a trademark of Google LLC. Samsung, Galaxy and SmartTag are trademarks of Samsung Electronics. Home Assistant is a trademark of the Open Home Foundation / its respective owners.",
             14f, textSub).apply { setPadding(0, dp(4), 0, 0) })
         about.addView(secondaryButton("Open-source licences") {
             AlertDialog.Builder(this)
@@ -1573,7 +1575,7 @@ class MainActivity : Activity() {
                         "Map data © OpenStreetMap contributors, available under " +
                         "the Open Database License (ODbL): " +
                         "https://www.openstreetmap.org/copyright\n\n" +
-                        "GX6 Find itself is MIT licensed — see LICENSE and " +
+                        "Find GX6 itself is MIT licensed — see LICENSE and " +
                         "THIRD-PARTY-LICENSES.md in the source repository."
                 )
                 .setPositiveButton("OK", null)
@@ -1660,17 +1662,17 @@ class MainActivity : Activity() {
                         when {
                             !UpdateLogic.isNewer(release.version, currentVersion()) ->
                                 setUpdateStatus(
-                                    "You're up to date — GX6 Find ${currentVersion()} " +
+                                    "You're up to date — Find GX6 ${currentVersion()} " +
                                         "is the latest version."
                                 )
                             release.apk == null -> setUpdateStatus(
-                                "GX6 Find ${release.version} is out, but no APK was " +
+                                "Find GX6 ${release.version} is out, but no APK was " +
                                     "attached to the release yet. Try again later, or " +
                                     "download it from GitHub Releases."
                             )
                             else -> {
                                 setUpdateStatus(
-                                    "Update available: GX6 Find ${release.version} " +
+                                    "Update available: Find GX6 ${release.version} " +
                                         "(you have ${currentVersion()})."
                                 )
                                 showUpdatePrompt(release)
@@ -1692,7 +1694,7 @@ class MainActivity : Activity() {
         if (isFinishing || isDestroyed || updateDialogShowing || updateBusy) return
         val notes = UpdateLogic.notesSummary(release.notes)
         val message = buildString {
-            append("You have GX6 Find ${currentVersion()}. ")
+            append("You have Find GX6 ${currentVersion()}. ")
             append("Version ${release.version} is available.")
             if (notes.isNotBlank()) append("\n\n").append(notes)
             append(
@@ -1703,13 +1705,13 @@ class MainActivity : Activity() {
         }
         updateDialogShowing = true
         AlertDialog.Builder(this)
-            .setTitle("Update available — GX6 Find ${release.version}")
+            .setTitle("Update available — Find GX6 ${release.version}")
             .setMessage(message)
             .setPositiveButton("Download & install") { _, _ -> downloadAndInstall(release) }
             .setNegativeButton("Later") { _, _ ->
                 store.dismissedUpdateVersion = release.version
                 setUpdateStatus(
-                    "GX6 Find ${release.version} is available whenever you're " +
+                    "Find GX6 ${release.version} is available whenever you're " +
                         "ready — tap “Check for updates” to get it."
                 )
             }
@@ -1739,13 +1741,13 @@ class MainActivity : Activity() {
             addView(pctLabel)
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Downloading GX6 Find ${release.version}")
+            .setTitle("Downloading Find GX6 ${release.version}")
             .setView(box)
             .setCancelable(false)
             .setNegativeButton("Cancel") { _, _ -> downloadCancelled = true }
             .create()
         dialog.show()
-        setUpdateStatus("Downloading GX6 Find ${release.version}…")
+        setUpdateStatus("Downloading Find GX6 ${release.version}…")
 
         // Basename only, whatever the release asset is called.
         val safeName = asset.name.substringAfterLast('/').substringAfterLast('\\')
@@ -1775,7 +1777,7 @@ class MainActivity : Activity() {
                 if (isFinishing || isDestroyed) return@post
                 when {
                     downloadCancelled -> setUpdateStatus(
-                        "Download cancelled. You're still on GX6 Find " +
+                        "Download cancelled. You're still on Find GX6 " +
                             "${currentVersion()} — tap “Check for updates” any " +
                             "time to try again."
                     )
@@ -1789,7 +1791,7 @@ class MainActivity : Activity() {
                     }
                     canInstallPackages() -> {
                         setUpdateStatus(
-                            "Downloaded GX6 Find ${release.version}. Android's " +
+                            "Downloaded Find GX6 ${release.version}. Android's " +
                                 "installer is open — tap Install to finish updating."
                         )
                         launchInstaller(file)
@@ -1800,8 +1802,8 @@ class MainActivity : Activity() {
                         // installer — no second download.
                         pendingInstallFile = file
                         setUpdateStatus(
-                            "Downloaded GX6 Find ${release.version}. Android " +
-                                "needs your OK before GX6 Find can install it."
+                            "Downloaded Find GX6 ${release.version}. Android " +
+                                "needs your OK before Find GX6 can install it."
                         )
                         showInstallPermissionDialog(release)
                     }
@@ -1819,11 +1821,11 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("One Android OK needed")
             .setMessage(
-                "GX6 Find ${release.version} is downloaded and ready. Android " +
+                "Find GX6 ${release.version} is downloaded and ready. Android " +
                     "doesn't let apps installed outside Google Play update " +
                     "themselves until you allow it once:\n\n" +
                     "On the next screen, turn on “Allow from this source” for " +
-                    "GX6 Find, then come back — the install will continue " +
+                    "Find GX6, then come back — the install will continue " +
                     "where it left off. You can turn it off again any time in " +
                     "Android Settings."
             )
@@ -1840,14 +1842,14 @@ class MainActivity : Activity() {
                     awaitingInstallPermission = false
                     setUpdateStatus(
                         "Couldn't open Android Settings from here. Open " +
-                            "Settings → Apps → GX6 Find → Install unknown apps, " +
+                            "Settings → Apps → Find GX6 → Install unknown apps, " +
                             "allow it, then tap “Check for updates” again."
                     )
                 }
             }
             .setNegativeButton("Not now") { _, _ ->
                 setUpdateStatus(
-                    "GX6 Find ${release.version} is downloaded but not " +
+                    "Find GX6 ${release.version} is downloaded but not " +
                         "installed. Tap “Check for updates” when you're ready."
                 )
             }
@@ -1862,7 +1864,7 @@ class MainActivity : Activity() {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 // Belt and braces for installers that read the grant
                 // from ClipData instead of the intent flag.
-                clipData = ClipData.newRawUri("GX6 Find update", uri)
+                clipData = ClipData.newRawUri("Find GX6 update", uri)
             }
             startActivity(intent)
         } catch (e: Exception) {
@@ -1877,7 +1879,7 @@ class MainActivity : Activity() {
     private companion object {
         // Keep in step with versionName in build-apk.sh and
         // app/build.gradle.kts (only used if PackageManager fails).
-        const val FALLBACK_VERSION = "1.6"
+        const val FALLBACK_VERSION = "1.7"
         const val UPDATE_CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000 // 6 hours
     }
 
@@ -1944,7 +1946,7 @@ class MainActivity : Activity() {
             builtInZoomControls = true
             displayZoomControls = false
             // Honest user-agent: keep the default WebView user-agent.
-            // GX6 Find does not spoof a browser identity; sites see
+            // Find GX6 does not spoof a browser identity; sites see
             // exactly what this is. (v1.4 — spoofing removed.)
             cacheMode = WebSettings.LOAD_DEFAULT
             // v1.5 session persistence: popup sign-in windows, no
@@ -2194,7 +2196,7 @@ class MainActivity : Activity() {
         if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
             action?.invoke()
         } else {
-            toast("Permission not given, so that part cannot work. You can allow it later in Android Settings → Apps → GX6 Find.")
+            toast("Permission not given, so that part cannot work. You can allow it later in Android Settings → Apps → Find GX6.")
             render()
         }
     }

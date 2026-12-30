@@ -1,14 +1,14 @@
-# GX6 Find
+# Find GX6
 
-> GX6 Find by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility.
+> Find GX6 by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility.
 
-**GX6 Find — a free finder for Android, by GeniusX6 (Adhip Pandey).**
+**Find GX6 — a free finder for Android, by GeniusX6 (Adhip Pandey).**
 Free and unlimited, like every GX6 app. No ads, no GX6 account, no
 tracking, no analytics, and no third-party app libraries (the Kotlin
 standard library bundled in the APK is credited in
 `THIRD-PARTY-LICENSES.md`).
 
-GX6 Find helps you find people, devices and nearby items from one
+Find GX6 helps you find people, devices and nearby items from one
 Android app: your Apple devices through Apple's own web page (see the
 honest limit below), Home Assistant people and device trackers,
 shared location links, Google/Samsung finder shortcuts, a nearby
@@ -24,11 +24,11 @@ Android app — this one included — can truly join the Apple ecosystem
 or the Find My network, natively show an iPhone or AirTag on its own
 map, or use Precision Finding. Anyone claiming otherwise is faking it.
 
-What GX6 Find does instead: the Devices tab opens Apple's own iCloud
+What Find GX6 does instead: the Devices tab opens Apple's own iCloud
 page for your devices (`icloud.com/find`) inside the app, full-screen,
 full-screen under a GX app bar (session chip, reload, more). A short
 one-time tip sheet explains sign-in on first run — **Got it** dismisses
-it forever. You sign in on Apple's page — GX6 Find never sees or
+it forever. You sign in on Apple's page — Find GX6 never sees or
 stores your password — and the
 session is saved on this phone only, protected by your phone lock
 (fingerprint, face or PIN; toggle in the Settings tab), so reopening
@@ -48,7 +48,7 @@ Apple's page refuses inside the app, tap **Browser** in the top bar
 to open the same page in your normal browser. The spoof will not be
 re-added.
 
-## Everything else in GX6 Find
+## Everything else in Find GX6
 
 - **People / Devices → More → your Home Assistant** is an optional
   extra, never required: connect your HA server once (Settings tab)
@@ -74,16 +74,16 @@ Get the latest version from GitHub Releases:
 
 **https://github.com/Geniusx6techtips/gx6-find/releases/latest**
 
-1. Download `GX6-Find-vX.Y.apk` (the newest version) on your Android
+1. Download `Find-GX6-vX.Y.apk` (the newest version) on your Android
    phone. Optionally check it against `SHA256SUMS.txt` from the same
    release — the SHA-256 of the file you downloaded must match.
 2. Tap the downloaded file. Android will ask you to allow installs
    from your browser/files app once ("Install unknown apps") — allow
-   it, then tap **Install**. GX6 Find is not on Google Play, so this
+   it, then tap **Install**. Find GX6 is not on Google Play, so this
    one-time OK is normal for a sideloaded app. Play Protect may also
    show an "unknown app" warning; release signing alone does not
    remove it. Only install if the checksum matches.
-3. Open GX6 Find and sign in once on Apple's page. If Apple asks
+3. Open Find GX6 and sign in once on Apple's page. If Apple asks
    "Trust this browser?" or "Stay signed in?", choose Trust / Yes —
    the session is saved on this phone only (never your password;
    Android Autofill is enabled so Samsung Pass / Google Password
@@ -98,7 +98,7 @@ Android 8.0 or newer. Free and unlimited, no ads, no account.
 
 ## Updates
 
-From v1.3, GX6 Find updates itself from GitHub Releases:
+From v1.3, Find GX6 updates itself from GitHub Releases:
 
 - In the background it checks for a newer version at most once every
   6 hours, after the map is already up — it never blocks or covers
@@ -111,7 +111,7 @@ From v1.3, GX6 Find updates itself from GitHub Releases:
   inside the app (with progress), then Android asks you to tap
   **Install** once. That one tap is an Android rule: sideloaded apps
   cannot install silently, and that's a good thing.
-- The first time, Android may also ask you to allow GX6 Find to
+- The first time, Android may also ask you to allow Find GX6 to
   install apps ("Allow from this source"). Allow it once and the
   install continues where it left off; you can turn it off again any
   time in Android Settings. Updates keep your saved session, Home
@@ -151,16 +151,16 @@ dark mode. Map data © OpenStreetMap contributors, data under ODbL.
 
 ## Licence and trademarks
 
-GX6 Find is licensed under the **MIT licence** — see `LICENSE`.
+Find GX6 is licensed under the **MIT licence** — see `LICENSE`.
 Copyright (c) 2026 GeniusX6 (Adhip Pandey). Third-party components
 bundled in the APK are credited in `THIRD-PARTY-LICENSES.md`.
 
 **Name protection is separate from code licence.** MIT grants rights
-to the *code*, not to the *name*. "GX6 Find" and the GeniusX6 name
+to the *code*, not to the *name*. "Find GX6" and the GeniusX6 name
 identify this project and its official releases; forks and commercial
-redistributions must not present themselves as GX6 Find or imply
+redistributions must not present themselves as Find GX6 or imply
 endorsement by GeniusX6 (Adhip Pandey).
 
-GX6 Find by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility.
+Find GX6 by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility.
 
 Apple, Find My, iPhone, AirTag, AirPods and FaceTime are trademarks of Apple Inc., registered in the U.S. and other countries and regions. iCloud is a service mark of Apple Inc. Android is a trademark of Google LLC. Samsung, Galaxy and SmartTag are trademarks of Samsung Electronics. Home Assistant is a trademark of the Open Home Foundation / its respective owners.

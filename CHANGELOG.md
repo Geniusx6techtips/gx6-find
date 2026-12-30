@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7 — 30 Dec 2026
+
+Find GX6 — new name, same app, session/settings stay.
+
+- Renamed from GX6 Find to **Find GX6**, part of the Aura GX6
+  family lineup (job first, GX6 signature). Same package, same
+  signing key, same saved Apple session and settings — installs
+  over v1.6 and nothing is lost.
+- v1.6 professional redesign verified intact: one-time tip sheet
+  (Got it / Show next time), full-screen Apple page, signed-in
+  session chip, Samsung Pass / Google Password Manager autofill
+  support with password-manager settings, and stay-signed-in
+  session persistence. Password still never stored by the app.
+
 ## 1.6 — 30 Dec 2026
 
 Professional redesign. The giant sign-in banner is gone.

@@ -13,8 +13,8 @@ android {
         applicationId = "com.geniusx6.gx6find"
         minSdk = 26          // Android 8.0+
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
     }
 
     buildTypes {
