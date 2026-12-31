@@ -1,0 +1,13 @@
+Find people, devices and nearby items from one Android app — free and unlimited, no ads, no account, no tracking.
+
+Your Apple devices: Find GX6 opens Apple's own iCloud page for your devices inside the app, full-screen. You sign in on Apple's page — the app never sees or stores your password — and the session is saved on this phone only, protected by your phone lock. Honest limit: Apple gives Android no way to join its device-finding network natively, so this app cannot show an iPhone or AirTag on its own map; Apple's page is the closest real thing, and Apple may ask you to sign in again sometimes. AirTags do not appear on Apple's web page at all.
+
+Also included: optional Home Assistant people and device trackers (your own server, never required), shared location links from family, one-tap shortcuts to other finder services in your browser, a nearby Bluetooth scan that hears trackers physically near this phone with a signal-strength finder to walk you to the item, and this phone's own location. Map data © OpenStreetMap contributors (ODbL).
+
+Privacy: location is read only when you tap for it and is never sent anywhere by this app. Bluetooth scanning is declared neverForLocation. The Home Assistant token is encrypted with the Android Keystore and only sent to your own server. WebViews use an honest, default user-agent — no browser spoofing.
+
+The F-Droid build has no self-updater and no install permission — updates come from F-Droid. Internet access is required because the core Apple-device page (and the optional Home Assistant and map features) need it; that dependency on Apple's non-free service is declared honestly.
+
+Free and unlimited. Created by GeniusX6 (Adhip Pandey).
+
+Find GX6 by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility.

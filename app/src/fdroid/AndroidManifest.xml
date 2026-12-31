@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Find GX6 — F-Droid flavour manifest overlay.
+     The F-Droid build has no self-updater (src/fdroid stubs), so
+     REQUEST_INSTALL_PACKAGES and the update-APK provider are removed
+     entirely; updates come from F-Droid. INTERNET is deliberately
+     KEPT: the core function opens Apple's own iCloud device page,
+     and the optional Home Assistant / map features need network too.
+     That dependency on Apple's non-free service is declared as a
+     NonFreeNet anti-feature in the F-Droid metadata.
+     Copyright (c) 2026 GeniusX6 (Adhip Pandey) — free, unlimited. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+
+    <application>
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="com.geniusx6.gx6find.apkprovider"
+            tools:node="remove" />
+    </application>
+</manifest>

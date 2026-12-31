@@ -1496,7 +1496,10 @@ class MainActivity : Activity() {
         val updates = card()
         updates.addView(label("Find GX6 ${currentVersion()}", 16f, textMain, true))
         updates.addView(label(
-            "Find GX6 checks GitHub for a newer version in the background " +
+            if (!BuildConfig.SELF_UPDATE_ENABLED)
+                "This is the F-Droid build — updates come from F-Droid, " +
+                    "so there is no in-app updater here."
+            else "Find GX6 checks GitHub for a newer version in the background " +
                 "(at most once every 6 hours) and only speaks up when one is " +
                 "found. Updates download inside the app; Android then asks " +
                 "you to tap Install once — sideloaded apps can't install " +
@@ -1607,6 +1610,7 @@ class MainActivity : Activity() {
     // or covers the Apple map — it starts after the UI is up and the
     // prompt only appears if there is genuinely an update.
     private fun backgroundUpdateCheck() {
+        if (!BuildConfig.SELF_UPDATE_ENABLED) return // F-Droid build: no self-updater
         if (updateBusy || updateDialogShowing) return
         val now = System.currentTimeMillis()
         if (now - store.lastUpdateCheckMs < UPDATE_CHECK_INTERVAL_MS) return
@@ -1645,6 +1649,7 @@ class MainActivity : Activity() {
     // Manual check from the Settings tab: bypasses the 6-hour throttle and
     // the "Later" dismissal, and always reports a result.
     private fun manualUpdateCheck() {
+        if (!BuildConfig.SELF_UPDATE_ENABLED) { setUpdateStatus("Updates come from F-Droid."); return }
         if (updateBusy) return
         updateBusy = true
         updateCheckButton?.isEnabled = false

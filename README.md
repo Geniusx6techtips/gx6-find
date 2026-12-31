@@ -149,6 +149,19 @@ Needs JDK 17, the Kotlin compiler and Android SDK platform/build-tools
 Android 8.0+ (minSdk 26). Native Kotlin, programmatic GX6 UI, light +
 dark mode. Map data © OpenStreetMap contributors, data under ODbL.
 
+## F-Droid flavour
+
+The `fdroid` Gradle flavour compiles the self-updater out
+(`src/fdroid` stubs contain no update network code) and removes
+`REQUEST_INSTALL_PACKAGES` and the update-APK provider in its
+manifest overlay — updates come from F-Droid. `INTERNET` is kept in
+both flavours because the core function opens Apple's own iCloud
+device page (plus optional Home Assistant and maps); that dependency
+on Apple's non-free service is a NonFreeNet anti-feature, declared
+honestly in the F-Droid metadata. Build with
+`./gradlew assembleFdroidRelease` (Gradle wrapper pinned with
+`distributionSha256Sum`).
+
 ## Licence and trademarks
 
 Find GX6 is licensed under the **MIT licence** — see `LICENSE`.

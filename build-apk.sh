@@ -40,7 +40,7 @@ sed 's|<manifest |<manifest package="com.geniusx6.gx6find" |' \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$WORK/res.zip"
 
 echo "== kotlin =="
-find app/src/main/java "$WORK/gen" -name '*.kt' -o -name '*.java' > "$WORK/sources.txt"
+find app/src/main/java app/src/github/java "$WORK/gen" -name '*.kt' -o -name '*.java' > "$WORK/sources.txt"
 "$KOTLINC" @"$WORK/sources.txt" -cp "$ANDROID_JAR" -d "$WORK/classes.jar"
 
 echo "== dex =="

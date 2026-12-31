@@ -17,6 +17,28 @@ android {
         versionName = "1.7"
     }
 
+    // Two distribution flavours, same app:
+    //  - github: in-app updater (checks GitHub Releases, downloads APK)
+    //  - fdroid: updater compiled out (src/fdroid stubs, no update
+    //    network code), REQUEST_INSTALL_PACKAGES removed in the fdroid
+    //    manifest overlay; updates come from F-Droid itself. INTERNET
+    //    stays in both: the core Apple-device page needs it.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
+        }
+        create("fdroid") {
+            dimension = "distribution"
+            buildConfigField("boolean", "SELF_UPDATE_ENABLED", "false")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
